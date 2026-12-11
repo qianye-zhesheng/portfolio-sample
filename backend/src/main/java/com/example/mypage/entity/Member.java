@@ -25,7 +25,7 @@ public class Member {
     private Long id;
 
     /** ログイン ID（同じ ID は登録できない） */
-    @Column(name = "login_id", nullable = false, unique = true)
+    @Column(nullable = false, unique = true)
     private String loginId;
 
     /** パスワード（BCrypt でハッシュ化した値。平文は保存しない） */

@@ -1,7 +1,5 @@
 package com.example.mypage.config;
 
-import java.io.IOException;
-
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpStatus;
@@ -10,8 +8,6 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
-
-import jakarta.servlet.http.HttpServletResponse;
 
 @Configuration
 public class SecurityConfig {
@@ -33,15 +29,16 @@ public class SecurityConfig {
                         .anyRequest().authenticated())
 
                 // ログイン：POST /api/login に loginId と password を送る。
-                // 画面遷移（リダイレクト）はせず、結果を JSON で返す（画面の切り替えは React が行う）
+                // 画面遷移（リダイレクト）はせず、結果はステータスコードだけで返す（画面の切り替えは React が行う）
+                //   成功 → 200、失敗（ID またはパスワードが違う）→ 401
                 .formLogin(form -> form
                         .loginProcessingUrl("/api/login")
                         .usernameParameter("loginId")
                         .passwordParameter("password")
-                        .successHandler((request, response, authentication) -> writeJson(response,
-                                HttpStatus.OK, "{\"message\":\"ログインしました\"}"))
-                        .failureHandler((request, response, exception) -> writeJson(response,
-                                HttpStatus.UNAUTHORIZED, "{\"message\":\"ログイン ID またはパスワードが違います\"}")))
+                        .successHandler((request, response, authentication) -> response
+                                .setStatus(HttpStatus.OK.value()))
+                        .failureHandler((request, response, exception) -> response
+                                .setStatus(HttpStatus.UNAUTHORIZED.value())))
 
                 // ログアウト：POST /api/logout。成功したら 200 を返すだけ
                 .logout(logout -> logout
@@ -62,11 +59,5 @@ public class SecurityConfig {
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
-    }
-
-    private static void writeJson(HttpServletResponse response, HttpStatus status, String json) throws IOException {
-        response.setStatus(status.value());
-        response.setContentType("application/json;charset=UTF-8");
-        response.getWriter().write(json);
     }
 }
