@@ -12,9 +12,16 @@
 
 **必要なもの**：Java 21、Node.js 22.22 以上、Docker Desktop
 
-コマンドは、特に断りがなければ`README.md`があるフォルダ（以下「ルート」）で実行します。
+**① GitHub からソースコードを取得する（初回だけ）**
 
-**① `.env` を作る（初回だけ）**
+```bash
+git clone https://github.com/qianye-zhesheng/portfolio-sample.git
+cd portfolio-sample
+```
+
+以降のコマンドは、特に断りがなければ`README.md`があるフォルダ（以下「ルート」）で実行します。
+
+**② `.env` を作る（初回だけ）**
 
 `.env.example`をコピーして`.env`を作る。
 
@@ -22,25 +29,25 @@
 
 `INITIAL_MEMBER_LOGIN_ID` と `INITIAL_MEMBER_PASSWORD` が、ログインに使う ID とパスワード。
 
-**② DB（MySQL）を起動する**
+**③ DB（MySQL）を起動する**
 
 ```bash
 docker compose up -d
 ```
 
-**③ backend（Spring Boot）を起動する**
+**④ backend（Spring Boot）を起動する**
 
 IntelliJ IDEA または Eclipse で `backend` フォルダを Maven プロジェクトとして開き、[MypageApplication.java](backend/src/main/java/com/example/mypage/MypageApplication.java) を実行します。
 
-**④ frontend（React）を起動する**（別のターミナルで）
+**⑤ frontend（React）を起動する**（別のターミナルで）
 
 ```bash
 cd frontend
-npm install   # 初回だけ
+npm install   # このコマンドは初回だけ行います。毎回行う必要はありません。
 npm run dev
 ```
 
-**⑤ ブラウザで開く**
+**⑥ ブラウザで開く**
 
 http://localhost:5173 を開き、`.env` で決めた ID とパスワードでログインします。
 
@@ -65,21 +72,22 @@ frontend/src/
 └── api/          サーバーとの通信（fetch はここだけ）
 ```
 
-画面では `fetch` を直接書かず `src/api/` の関数を呼ぶので、CSRF トークンの付与などを 1 か所にまとめられます。
-
 ### ② CSRF トークン
 
-CSRF は、罠サイトからログイン中の利用者になりすましてリクエストを送らせる攻撃です。
-サーバーが渡すランダムなトークンを付けたリクエストだけを受け付けることで防ぎます（罠サイトはトークンを読めません）。
+CSRF は、ログイン中の利用者に罠サイトを開かせ、本人の意図しないリクエストを（本人のブラウザから）送らせる攻撃です。  
+対策として、サーバーがランダムなトークンを Cookie に保存させ、POST などのリクエストのたびに、その値をヘッダーにつけて送るようにします。  
+罠サイトはこの Cookie の値を読めないため、正しいヘッダーをつけられません。
 
-- [SecurityConfig.java](backend/src/main/java/com/example/mypage/config/SecurityConfig.java)：`csrf.spa()` で CSRF 対策を有効にし、トークンを `XSRF-TOKEN` Cookie で渡します。
-- [client.js](frontend/src/api/client.js)：POST のたびにその時点の Cookie を読み、`X-XSRF-TOKEN` ヘッダーで送ります（トークンはログイン・ログアウトで変わるため）。
+- [SecurityConfig.java](backend/src/main/java/com/example/mypage/config/SecurityConfig.java)：CSRF 対策を無効にせず、`csrf.spa()` で React アプリ向けに設定して、トークンを Cookie で渡します。
+- [client.js](frontend/src/api/client.js)：POSTリクエストを送るたびに、Cookie を読み、`X-XSRF-TOKEN` ヘッダーをつけて、トークンを送ります。
 
-**POST が 403 になる場合** → `fetch` を直接書かず `apiPost` を通してください。
+クライアントサイドからPOSTリクエストを送るときは、JavaScript標準の`fetch`関数ではなく、
+[client.js](frontend/src/api/client.js) の`apiPost`関数を使ってください。
 
 ### ③ パスワードを Git で管理しない
 
-公開リポジトリのコードにパスワードを書くと誰でも見られます。秘密の値は Git に上げない `.env` に書きます。
+公開リポジトリのコードにパスワードを書くと、誰でも見られます。  
+秘密の値は、 Git に上げない `.env` に書きます。
 
 - [.gitignore](.gitignore)：`.env` を Git の対象外にします。
 - [.env.example](.env.example)：必要な値の見本（ダミー）です。
@@ -88,8 +96,9 @@ CSRF は、罠サイトからログイン中の利用者になりすましてリ
 **よくあるエラー**
 
 - `INITIAL_MEMBER_LOGIN_ID または INITIAL_MEMBER_PASSWORD が設定されていません` → `.env` に値を書く。
-- `Access denied for user '${MYSQL_USER}'` や `The "MYSQL_DATABASE" variable is not set` → ルートに `.env` がない（`.env.txt` などになっていないか確認）。
-- `.env` のパスワードを変えたのにログインできない → 初期会員は未作成のときだけ作られます。`docker compose down -v`（**DB のデータはすべて消えます**）のあと②からやり直します。
+- `The "MYSQL_DATABASE" variable is not set`（docker compose 実行時）や `Access denied for user '${MYSQL_USER}'`（backend 起動時）→ ルートに `.env` がない（`.env.txt` などになっていないか確認）。
+- `Communications link failure`（backend 起動時）→ DB が起動していない。`docker compose ps` で確認し、止まっていれば `.env` があるか確認してから「2. 動かし方」の③をやり直します。
+- `.env` のパスワードを変えたのにログインできない → 初期会員は未作成のときだけ作られます。`docker compose down -v`（**DB のデータはすべて消えます**）のあと「2. 動かし方」の③からやり直します。
 
 ### ④ React Router
 
@@ -98,17 +107,35 @@ CSRF は、罠サイトからログイン中の利用者になりすましてリ
 - [Header.jsx](frontend/src/components/Header.jsx)、[LoginPage.jsx](frontend/src/pages/LoginPage.jsx)：リンクは `<Link>`、処理後の移動は `useNavigate()`。
 - [MemberPage.jsx](frontend/src/pages/MemberPage.jsx)：未ログイン（401）なら `/login` へ移動。
 
-**リロードで 404 になる** → `npm run dev` では起きません。ビルドして別サーバーで公開する場合は、どの URL にも `index.html` を返す設定が必要です。
-
-### 補足：開発者ツールで見かけるもの
-
-- コンソールの `401 (Unauthorized)` は、未ログイン確認やパスワード誤りへの応答なので異常ではありません。
-- 開発中に同じ GET が 2 回送られるのは、React の `StrictMode` によるものです。
-
 ## 4. 自分のポートフォリオに取り入れるときの注意
 
-- **`.env` をコミットしてしまったら、パスワードを変更してください。** 削除しても Git の履歴に残ります。
+### 自分のリポジトリを作る
+
+このリポジトリのサンプルを元に、自分のポートフォリオを作成する際は、  
+GitHubから clone したフォルダは使わず、必ず以下の手順に従ってください。
+
+**！！このリポジトリに直接コミット・プッシュはしないでください！！**  
+
+1. GitHub のこのリポジトリのページで「Code」→「Download ZIP」を押し、展開する  
+（フォルダ名は `portfolio-sample-main` になるので、好きな名前に変えて構いません）
+2. GitHub上で自分用の新しいリポジトリを作る（README や .gitignore は追加しない）
+3. 展開したフォルダで、次のコマンドを実行する。
+
+```bash
+git init
+git add .
+git status    # .env が含まれていないことを確認する
+git commit -m "最初のコミット"
+git branch -M main
+git remote add origin https://github.com/<自分のユーザー名>/<自分のリポジトリ名>.git
+git push -u origin main
+```
+
+### 気をつけること
+
+- `.env` を誤ってコミットしてしまったら、別のパスワードに変更してください。  
+（一度コミットしてしまうと、Git の履歴として残り続けるため）
 - コミット前に `git status` で `.env` が出ていないか確認しましょう。
-- `.env.example` には本物の値を書きません。
-- POST は自分で `fetch` を書かず、CSRF トークンを付ける共通処理（`apiPost`）を通します。
-- `application.yml` の `ddl-auto: update` は学習用の設定です。
+- `.env.example` には本物の値を書かないようにします。
+- `application.yml` の `ddl-auto: update` は学習用の設定です。  
+本番用には、`ddl-auto: validate`や`ddl-auto: none`を設定してください。
