@@ -82,7 +82,7 @@ CSRF は、ログイン中の利用者に罠サイトを開かせ、本人の意
 - [client.js](frontend/src/api/client.js)：POSTリクエストを送るたびに、Cookie を読み、`X-XSRF-TOKEN` ヘッダーをつけて、トークンを送ります。
 
 クライアントサイドからPOSTリクエストを送るときは、JavaScript標準の`fetch`関数ではなく、
-[client.js](frontend/src/api/client.js) の`apiPost`関数を使ってください。
+[client.js](frontend/src/api/client.js) の`apiPostForm`関数（フォーム形式）か`apiPostJson`関数（JSON 形式）を使ってください。
 
 ### ③ パスワードを Git で管理しない
 
