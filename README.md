@@ -157,3 +157,8 @@ git push -u origin main
 
 `backend/mvnw`、`backend/mvnw.cmd`、`backend/.mvn/wrapper/` は、Maven が用意しているファイルで、  
 **Apache License 2.0** というライセンスです。ファイルの先頭にあるライセンスの説明文は消さずに、そのまま使ってください。
+
+## サポート期限
+
+このリポジトリは、2027年1月までは随時必要な更新を行いますが、それ以降は更新を行いません。  
+あらかじめご了承ください。
