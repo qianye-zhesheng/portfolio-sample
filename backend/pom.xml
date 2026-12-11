@@ -13,6 +13,12 @@
 	<version>0.0.1-SNAPSHOT</version>
 	<name>mypage</name>
 	<description>ドラッグストア会員マイページ（ポートフォリオ向け最小サンプル）</description>
+	<licenses>
+		<license>
+			<name>MIT-0</name>
+			<url>https://opensource.org/license/mit-0</url>
+		</license>
+	</licenses>
 	<properties>
 		<java.version>21</java.version>
 	</properties>
